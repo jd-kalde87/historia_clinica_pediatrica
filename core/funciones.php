@@ -1,15 +1,12 @@
 <?php
-require_once 'config.php'; // <-- AÑADIR ESTA LÍNEA
+require_once 'config.php'; // <-- AÑADIR ESTA LÍNEA (Ya la tenías)
+
 /**
  * Genera un mensaje de texto formateado y codificado para WhatsApp 
  * a partir de los datos de una consulta y una receta.
- *
- * @param array $consulta Array con los datos de la consulta y del paciente.
- * @param array $medicamentos Array con los medicamentos de la receta.
- * @return string El mensaje completo y codificado para usar en una URL.
  */
 function generarMensajeWhatsApp($consulta, $medicamentos,  $codificar = true) {
-    // Construimos el mensaje de texto plano usando los datos recibidos
+    // ... (código existente sin cambios) ...
     $mensaje = "*Resumen de tu Consulta Médica* 🩺\n\n";
     $mensaje .= "*Paciente:* " . ($consulta['nombre'] ?? '') . " " . ($consulta['apellido'] ?? '') . "\n";
     $mensaje .= "*Fecha:* " . date("d/m/Y", strtotime($consulta['fecha_consulta'])) . "\n";
@@ -35,9 +32,9 @@ function generarMensajeWhatsApp($consulta, $medicamentos,  $codificar = true) {
     $mensaje .= "--------------------------------------\n";
     $mensaje .= "_Este es un resumen informativo. Guarda este mensaje para tus registros._";
 
-    // Devolvemos el mensaje codificado, listo para ser usado en el enlace
     return $codificar ? urlencode($mensaje) : $mensaje;
 }
+
 function calcularEdad($fechaNacimiento) {
     if(!$fechaNacimiento) return 'N/A';
     $nacimiento = new DateTime($fechaNacimiento);
@@ -45,38 +42,24 @@ function calcularEdad($fechaNacimiento) {
     $edad = $ahora->diff($nacimiento);
     return $edad->y;
 }
+
 /**
  * Genera un mensaje de texto para confirmar una cita agendada.
- *
- * @param array $info Array con los datos de la cita (nombre paciente, médico, fecha, hora).
- * @param bool $codificar Si es true, codifica el mensaje para URL.
- * @return string El mensaje formateado.
  */
-
-
-
 function generarMensajeConfirmacionCita($info, $codificar = true) {
-    // --- INICIO DE LA CORRECCIÓN ---
-    // 1. Especificamos la zona horaria de Colombia.
     $zonaHoraria = new DateTimeZone('America/Bogota');
-    
-    // 2. Creamos el objeto de fecha, asegurándonos de que se interprete en esa zona horaria.
     $fecha_objeto = new DateTime($info['fecha_cita'], $zonaHoraria);
-    // --- FIN DE LA CORRECCIÓN ---
-
-    // 3. Creamos un formateador para español (es_ES) con el formato deseado.
+    
     $formateador = new IntlDateFormatter(
         'es_ES',
-        IntlDateFormatter::FULL, // Formato de fecha completo
-        IntlDateFormatter::NONE, // Sin formato de hora
-        $zonaHoraria,            // Usamos la misma zona horaria
+        IntlDateFormatter::FULL,
+        IntlDateFormatter::NONE,
+        $zonaHoraria,
         IntlDateFormatter::GREGORIAN,
-        'eeee, d \'de\' MMMM \'de\' yyyy' // Patrón: "lunes, 25 de diciembre de 2025"
+        'eeee, d \'de\' MMMM \'de\' yyyy'
     );
     
-    // 4. Aplicamos el formato
     $fecha_formateada = $formateador->format($fecha_objeto);
-    
     $hora_formateada = date('h:i A', strtotime($info['hora_cita']));
 
     $mensaje = "🗓️ *Confirmación de Cita*\n\n";
@@ -88,5 +71,43 @@ function generarMensajeConfirmacionCita($info, $codificar = true) {
     $mensaje .= "Por favor, llega 10 minutos antes. ¡Te esperamos!";
 
     return $codificar ? urlencode($mensaje) : $mensaje;
-
 }
+
+// --- CAMBIO: SE ELIMINÓ UNA LLAVE '}' EXTRA QUE ESTABA AQUÍ ---
+
+
+// --- NUEVA FUNCIÓN PARA TRADUCIR CÓDIGOS DE EXAMEN FÍSICO ---
+/**
+ * Traduce un código de sistema (ej. 'sis_1') a su nombre legible ('1. Cabeza/Cuello').
+ * @param string $codigo El código guardado en el JSON.
+ * @return string El nombre legible.
+ */
+function traducirCodigoSistema($codigo) {
+    // Este mapa DEBE coincidir con el que se usa en 'form_examen_fisico_pediatria.php'
+    $mapaSistemas = [
+        'sis_1' => '1. Cabeza/Cuello',
+        'sis_2' => '2. Ojos/Fondo de Ojo',
+        'sis_3' => '3. Oídos/Otoscopia',
+        'sis_4' => '4. Nariz/Senos',
+        'sis_5' => '5. Boca/Faringe',
+        'sis_6' => '6. Tórax/Pulmones',
+        'sis_7' => '7. Corazón/Cardiovascular',
+        'sis_8' => '8. Abdomen/Vísceras',
+        'sis_9' => '9. Genitourinario',
+        'sis_10' => '10. Ano/Recto',
+        'sis_11' => '11. Extremidades',
+        'sis_12' => '12. Columna Vertebral',
+        'sis_13' => '13. Piel/Faneras',
+        'sis_14' => '14. Neurológico',
+        'sis_15' => '15. Ganglios Linfáticos',
+        'sis_16' => '16. Osteomuscular',
+        'sis_17' => '17. Estado Nutricional',
+        'sis_18' => '18. Estado Hidratación',
+        'sis_19' => '19. Desarrollo Psicomotor',
+        'sis_20' => '20. Otro'
+    ];
+
+    // Devuelve el nombre legible si existe, o el mismo código si no se encuentra
+    return $mapaSistemas[$codigo] ?? $codigo;
+}
+?>

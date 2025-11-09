@@ -7,7 +7,6 @@ if (!isset($_SESSION['autenticado']) || $_SESSION['rol'] !== 'Medico') {
     exit();
 }
 
-// Incluimos los componentes de la cabecera y el menú lateral del médico
 require_once 'includes/header.php';
 require_once 'includes/sidebar.php'; 
 ?>
@@ -39,8 +38,7 @@ require_once 'includes/sidebar.php';
                                 <th>Acciones</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            </tbody>
+                        <tbody></tbody>
                     </table>
                 </div>
             </div>
@@ -48,13 +46,9 @@ require_once 'includes/sidebar.php';
     </section>
 </div>
 
-<?php
-// Incluimos el pie de página
-require_once 'includes/footer.php'; 
-?>
+<?php require_once 'includes/footer.php'; ?>
 
 <script src="../assets/adminlte/plugins/sweetalert2/sweetalert2.all.min.js"></script>
-
 <script src="../assets/js/gestionar_pacientes.js"></script>
 
 <div id="formulario-paciente-template" style="display: none;">
@@ -64,19 +58,21 @@ require_once 'includes/footer.php';
         <div class="row">
             <div class="col-md-6">
                 <div class="form-group">
-                    <label for="numero_documento">Nº de Documento</label>
-                    <input type="text" id="numero_documento" name="numero_documento" class="form-control" readonly>
+                    <label for="tipo_documento">Tipo de Identificación</label>
+                    <select class="form-control" id="tipo_documento" name="tipo_documento" required>
+                        <option value="RC">Registro Civil (RC)</option>
+                        <option value="TI">Tarjeta de Identidad (TI)</option>
+                        <option value="CN">Certificado Nacido Vivo (CN)</option>
+                        <option value="CC">Cédula de Ciudadanía (CC)</option>
+                        <option value="CE">Cédula de Extranjería (CE)</option>
+                        <option value="PA">Pasaporte (PA)</option>
+                    </select>
                 </div>
             </div>
             <div class="col-md-6">
                 <div class="form-group">
-                    <label for="tipo_documento">Tipo de Identificación</label>
-                    <select class="form-control" id="tipo_documento" name="tipo_documento" required>
-                        <option value="CC">Cédula de Ciudadanía (CC)</option>
-                        <option value="TI">Tarjeta de Identidad (TI)</option>
-                        <option value="RC">Registro Civil (RC)</option>
-                        <option value="CE">Cédula de Extranjería (CE)</option>
-                    </select>
+                    <label for="numero_documento">Nº de Documento</label>
+                    <input type="text" id="numero_documento" name="numero_documento" class="form-control" readonly>
                 </div>
             </div>
         </div>
@@ -105,8 +101,11 @@ require_once 'includes/footer.php';
             </div>
             <div class="col-md-6">
                 <div class="form-group">
-                    <label for="telefono_whatsapp">Teléfono (WhatsApp)</label>
-                    <input type="tel" class="form-control" id="telefono_whatsapp" name="telefono_whatsapp">
+                    <label for="sexo">Sexo</label>
+                    <select class="form-control" id="sexo" name="sexo" required>
+                        <option value="MASCULINO">Masculino (Niño)</option>
+                        <option value="FEMENINO">Femenino (Niña)</option>
+                    </select>
                 </div>
             </div>
         </div>
@@ -114,52 +113,41 @@ require_once 'includes/footer.php';
         <div class="row">
             <div class="col-md-6">
                 <div class="form-group">
-                    <label for="sexo">Sexo</label>
-                    <select class="form-control" id="sexo" name="sexo" required>
-                        <option value="FEMENINO">Femenino</option>
-                        <option value="MASCULINO">Masculino</option>
+                    <label for="tipo_nacimiento">Tipo de Nacimiento</label>
+                    <select class="form-control" id="tipo_nacimiento" name="tipo_nacimiento">
+                        <option value="DESCONOCIDO">No especificado</option>
+                        <option value="PARTO NORMAL">Parto Vaginal (Normal)</option>
+                        <option value="CESAREA">Cesárea</option>
+                        <option value="INSTRUMENTADO">Instrumentado</option>
                     </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="nombre_padre_madre">Nombre Responsable</label>
+                    <input type="text" class="form-control" id="nombre_padre_madre" name="nombre_padre_madre">
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="telefono_whatsapp">Teléfono (WhatsApp)</label>
+                    <input type="tel" class="form-control" id="telefono_whatsapp" name="telefono_whatsapp">
                 </div>
             </div>
              <div class="col-md-6">
                 <div class="form-group">
-                    <label for="estado_civil">Estado Civil</label>
-                    <select class="form-control" id="estado_civil" name="estado_civil" required>
-                        <option value="SOLTERO">Soltero(a)</option>
-                        <option value="CASADO">Casado(a)</option>
-                        <option value="UNION LIBRE">Unión Libre</option>
-                        <option value="VIUDO(A)">Viudo(a)</option>
-                        <option value="SEPARADO">Separado(a)</option>
-                    </select>
+                    <label for="direccion">Dirección de Residencia</label>
+                    <input type="text" class="form-control" id="direccion" name="direccion">
                 </div>
             </div>
         </div>
 
-        <div class="form-group">
-            <label for="direccion">Dirección de Residencia</label>
-            <input type="text" class="form-control" id="direccion" name="direccion">
-        </div>
-        <div class="form-group">
-            <label for="profesion">Profesión u Ocupación</label>
-            <input type="text" class="form-control" id="profesion" name="profesion">
-        </div>
+        <input type="hidden" id="estado_civil" name="estado_civil" value="SOLTERO">
+        <input type="hidden" id="profesion" name="profesion" value="">
+        <input type="hidden" id="embarazada" name="embarazada" value="0">
+        <input type="hidden" id="semanas_gestacion" name="semanas_gestacion" value="">
 
-        <div class="row" id="seccion-gestacion-editar" style="display: none;">
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label for="embarazada">¿Paciente en gestación?</label>
-                    <select class="form-control" id="embarazada" name="embarazada">
-                        <option value="0">No</option>
-                        <option value="1">Sí</option>
-                    </select>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="form-group">
-                    <label for="semanas_gestacion">Semanas de Gestación</label>
-                    <input type="number" class="form-control" id="semanas_gestacion" name="semanas_gestacion" min="1" max="45" disabled>
-                </div>
-            </div>
-        </div>
     </form>
 </div>

@@ -1,8 +1,6 @@
 $(document).ready(function() {
     
-    // Inicialización de la tabla DataTables
     var table = $('#tabla-gestionar-pacientes').DataTable({
-        // ... (configuración de la tabla sin cambios) ...
         "ajax": {
             "url": "../controllers/paciente_controller.php?action=get_all",
             "dataSrc": "data"
@@ -23,17 +21,10 @@ $(document).ready(function() {
                 "orderable": false 
             }
         ],
-        "language": {
-            "url": "../assets/adminlte/plugins/datatables/i18n/Spanish.json"
-        },
-        "responsive": true,
-        "autoWidth": false
+        "language": { "url": "../assets/adminlte/plugins/datatables/i18n/Spanish.json" },
+        "responsive": true, "autoWidth": false
     });
 
-    /**
-     * FUNCIÓN: mostrarModalEdicion
-     * Muestra el formulario para editar un paciente con sus datos cargados.
-     */
     function mostrarModalEdicion(datosPaciente) {
         const formHtml = $('#formulario-paciente-template').html();
 
@@ -44,113 +35,66 @@ $(document).ready(function() {
             showCancelButton: true,
             cancelButtonText: 'Cancelar',
             didOpen: () => {
-                // Rellenamos el formulario con los datos del paciente
                 const popup = Swal.getPopup();
+                // Llenamos los campos básicos
                 $(popup).find('#numero_documento_original').val(datosPaciente.numero_documento);
                 $(popup).find('#numero_documento').val(datosPaciente.numero_documento);
                 $(popup).find('#tipo_documento').val(datosPaciente.tipo_documento);
                 $(popup).find('#nombre').val(datosPaciente.nombre);
                 $(popup).find('#apellido').val(datosPaciente.apellido);
                 $(popup).find('#fecha_nacimiento').val(datosPaciente.fecha_nacimiento);
-                $(popup).find('#telefono_whatsapp').val(datosPaciente.telefono_whatsapp);
                 $(popup).find('#sexo').val(datosPaciente.sexo);
-                $(popup).find('#estado_civil').val(datosPaciente.estado_civil);
+                $(popup).find('#telefono_whatsapp').val(datosPaciente.telefono_whatsapp);
                 $(popup).find('#direccion').val(datosPaciente.direccion);
-                $(popup).find('#profesion').val(datosPaciente.profesion);
-                $(popup).find('#embarazada').val(datosPaciente.embarazada || '0');
                 
-                // Lógica para mostrar/ocultar campos de gestación
-                if (datosPaciente.sexo === 'FEMENINO') {
-                    $(popup).find('#seccion-gestacion-editar').show();
-                }
-                if (datosPaciente.embarazada == '1') {
-                    $(popup).find('#semanas_gestacion').prop('disabled', false).val(datosPaciente.semanas_gestacion);
-                }
-
-                // Listeners para los campos dinámicos (sexo y gestación)
-                $(popup).on('change', '#sexo', function() {
-                    if ($(this).val() === 'FEMENINO') {
-                        $(popup).find('#seccion-gestacion-editar').slideDown();
-                    } else {
-                        $(popup).find('#seccion-gestacion-editar').slideUp();
-                        $(popup).find('#embarazada').val('0');
-                        $(popup).find('#semanas_gestacion').val('').prop('disabled', true);
-                    }
-                });
-
-                $(popup).on('change', '#embarazada', function() {
-                    const semanasInput = $(popup).find('#semanas_gestacion');
-                    if ($(this).val() === '1') {
-                        semanasInput.prop('disabled', false);
-                    } else {
-                        semanasInput.val('').prop('disabled', true);
-                    }
-                });
+                // CAMBIO PEDIATRÍA: Llenamos los nuevos campos
+                $(popup).find('#tipo_nacimiento').val(datosPaciente.tipo_nacimiento || 'DESCONOCIDO');
+                $(popup).find('#nombre_padre_madre').val(datosPaciente.nombre_padre_madre || '');
             },
             preConfirm: () => {
-                // Validación del formulario antes de enviar
                 const form = Swal.getPopup().querySelector('#form-editar-paciente');
-                let esValido = true;
-                
-                form.querySelectorAll('[required]').forEach(field => {
-                    if (field.offsetParent !== null && !field.value) {
-                        field.style.borderColor = 'red';
-                        esValido = false;
-                    } else {
-                        field.style.borderColor = '#ced4da';
-                    }
-                });
-
-                if (!esValido) {
+                if (!form.checkValidity()) {
                     Swal.showValidationMessage('Por favor, completa todos los campos obligatorios.');
                     return false;
                 }
-                
                 return new FormData(form);
             }
         }).then((result) => {
-            // --- INICIO DE LA CORRECCIÓN: Lógica de guardado ---
             if (result.isConfirmed) {
                 const formData = result.value;
-                
-                // Enviamos los datos del formulario al controlador por POST
+                // Agregamos la acción 'update' al FormData
+                formData.append('action', 'update');
+
                 fetch('../controllers/paciente_controller.php', {
                     method: 'POST',
                     body: formData
                 })
                 .then(response => response.json())
                 .then(data => {
-                    // Mostramos la respuesta real del servidor
-                    if (data.success) {
+                    if (data.status === 'success') { // Usamos 'status' para ser consistentes con el controlador
                         Swal.fire('¡Actualizado!', data.message, 'success');
-                        table.ajax.reload(); // Recargamos la tabla para ver los cambios
+                        table.ajax.reload();
                     } else {
                         Swal.fire('Error', data.message, 'error');
                     }
                 })
                 .catch(error => {
+                    console.error('Error:', error);
                     Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
                 });
             }
-            // --- FIN DE LA CORRECCIÓN ---
         });
     }
 
-    /**
-     * EVENTO CLICK: Botón "Editar" (lápiz amarillo)
-     * Se activa al hacer clic en el botón de editar de cualquier fila.
-     */
     $('#tabla-gestionar-pacientes tbody').on('click', '.btn-editar-paciente', function() {
-        var documento = $(this).data('documento'); // Obtenemos el ID (documento)
-
-        // Hacemos la llamada a la API para obtener los datos completos del paciente
-        $.get(`../controllers/paciente_controller.php?action=get_paciente_completo&documento=${documento}`, function(response) {
+        var documento = $(this).data('documento');
+        // Usamos 'get_one' que es la acción que ya tenemos programada y funciona
+        $.get(`../controllers/paciente_controller.php?action=get_one&documento=${documento}`, function(response) {
             if (response.status === 'success') {
-                mostrarModalEdicion(response.data);
+                mostrarModalEdicion(response.paciente);
             } else {
-                Swal.fire('Error', response.message || 'No se pudieron cargar los datos del paciente.', 'error');
+                Swal.fire('Error', 'No se pudieron cargar los datos del paciente.', 'error');
             }
-        });
+        }, 'json'); // Forzamos que la respuesta se interprete como JSON
     });
-
 });

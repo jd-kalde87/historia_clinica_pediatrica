@@ -3,7 +3,7 @@
 define('DB_HOST', 'localhost');
 define('DB_USER', 'root'); // Usuario por defecto de XAMPP
 define('DB_PASS', '');     // Contraseña por defecto de XAMPP es vacía
-define('DB_NAME', 'historia_clinica_db');
+define('DB_NAME', 'cliniax_pediatria_db');
 
 /**
  * Función para establecer la conexión con la base de datos.

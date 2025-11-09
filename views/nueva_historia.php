@@ -1,71 +1,75 @@
 <?php 
 // --- INCLUDES INICIALES Y CONFIGURACIÓN ---
 require_once 'includes/header.php'; 
-require_once 'includes/sidebar.php'; // Asegúrate que sea el sidebar correcto (¿quizás sidebar_medico.php?)
+require_once 'includes/sidebar.php'; 
+require_once '../core/db_connection.php';
 
-// Verificamos si se pasó un número de documento por la URL (desde la búsqueda)
+// Verificamos si se pasó un número de documento por la URL
 $documento_url = '';
+$nombre_paciente_titulo = '';
+
 if (isset($_GET['documento'])) {
-    // Limpiamos el dato para seguridad
     $documento_url = htmlspecialchars(trim($_GET['documento']));
+    // Buscar el nombre del paciente para mostrarlo en el título
+    $conexion = conectarDB();
+    $stmt = $conexion->prepare("SELECT nombre, apellido FROM pacientes WHERE numero_documento = ?");
+    $stmt->bind_param("s", $documento_url);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    if ($res->num_rows > 0) {
+        $p = $res->fetch_assoc();
+        $nombre_paciente_titulo = ' - ' . $p['nombre'] . ' ' . $p['apellido'];
+    }
+    $stmt->close();
+    $conexion->close();
 }
 
-// 1. Capturamos el ID de la cita que viene de la URL
-$id_cita_url = 0; // Valor por defecto
-if (isset($_GET['id_cita'])) {
-    $id_cita_url = (int)$_GET['id_cita']; // Lo convertimos a entero
-}
+$id_cita_url = isset($_GET['id_cita']) ? (int)$_GET['id_cita'] : 0;
 ?>
 
-<!-- =============================================== -->
-<!--         CONTENIDO PRINCIPAL DE LA PÁGINA        -->
-<!-- =============================================== -->
 <div class="content-wrapper">
-    <!-- Encabezado de la página -->
     <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2">
-                <div class="col-sm-6">
-                    <h1 class="m-0" id="titulo-formulario">Registrar Nueva Historia Clínica</h1>
+                <div class="col-sm-8">
+                    <h1 class="m-0 text-dark">
+                        <i class="fas fa-baby mr-2 text-info"></i> 
+                        Nueva Consulta Pediátrica <?php echo htmlspecialchars($nombre_paciente_titulo); ?>
+                    </h1>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Sección principal del formulario -->
     <section class="content">
         <div class="container-fluid">
-            <!-- Formulario que envía los datos al controlador 'historia_controller.php' usando el método POST -->
-            <form action="../controllers/historia_controller.php" method="POST" id="form_historia_clinica">
+            <form action="../controllers/historia_controller.php" method="POST" id="form_historia_pediatrica">
                 
-                <!-- Campo oculto para pasar el número de documento si viene de la página de búsqueda -->
                 <input type="hidden" id="documento_a_cargar" value="<?php echo $documento_url; ?>">
                 <input type="hidden" name="id_cita_a_completar" value="<?php echo $id_cita_url; ?>">
-                <input type="hidden" name="form_type" value="completa">
-                <!-- =============================================== -->
-                <!--    TARJETA: INFORMACIÓN GENERAL DEL PACIENTE    -->
-                <!-- =============================================== -->
+                <input type="hidden" name="form_type" value="pediatrica_completa">
+                
                 <div class="card card-primary">
                     <div class="card-header">
-                        <h3 class="card-title">Información General del Paciente</h3>
+                        <h3 class="card-title">Información del Menor y Responsable</h3>
                     </div>
                     <div class="card-body">
-                        <!-- Fila 1: Documento y Nombres -->
                         <div class="row">
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="tipo_documento">Tipo de Identificación</label>
+                                    <label for="tipo_documento">Documento de Identidad</label>
                                     <select class="form-control" id="tipo_documento" name="tipo_documento" required>
-                                        <option value="CC">Cédula de Ciudadanía (CC)</option>
-                                        <option value="TI">Tarjeta de Identidad (TI)</option>
                                         <option value="RC">Registro Civil (RC)</option>
+                                        <option value="TI">Tarjeta de Identidad (TI)</option>
+                                        <option value="CN">Certificado Nacido Vivo (CN)</option>
                                         <option value="CE">Cédula de Extranjería (CE)</option>
+                                        <option value="PA">Pasaporte (PA)</option>
                                     </select>
                                 </div>
                             </div>
                              <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="numero_documento">Nº de Documento</label>
+                                    <label for="numero_documento">Número de Documento</label>
                                     <input type="text" class="form-control" id="numero_documento" name="numero_documento" required>
                                 </div>
                             </div>
@@ -82,7 +86,6 @@ if (isset($_GET['id_cita'])) {
                                 </div>
                             </div>
                         </div>
-                        <!-- Fila 2: Nacimiento, Edad, Sexo, Estado Civil, Teléfono -->
                         <div class="row">
                              <div class="col-md-3">
                                 <div class="form-group">
@@ -90,42 +93,49 @@ if (isset($_GET['id_cita'])) {
                                     <input type="date" class="form-control" id="fecha_nacimiento" name="fecha_nacimiento" required>
                                 </div>
                             </div>
-                            <div class="col-md-1">
+                            <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="edad">Edad</label>
-                                    <input type="text" class="form-control" id="edad" name="edad" readonly>
-                                </div>
-                            </div>
-                             <div class="col-md-2">
-                                <div class="form-group">
-                                    <label for="sexo">Sexo</label>
-                                    <select class="form-control" id="sexo" name="sexo" required>
-                                        <option value="FEMENINO">Femenino</option>
-                                        <option value="MASCULINO">Masculino</option>
-                                    </select>
+                                    <label for="edad_detallada">Edad Actual</label>
+                                    <input type="text" class="form-control font-weight-bold" id="edad_detallada" readonly placeholder="--">
                                 </div>
                             </div>
                              <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="estado_civil">Estado Civil</label>
-                                    <select class="form-control" id="estado_civil" name="estado_civil" required>
-                                        <option value="SOLTERO">Soltero(a)</option>
-                                        <option value="CASADO">Casado(a)</option>
-                                        <option value="UNION LIBRE">Unión Libre</option>
-                                        <option value="VIUDO(A)">Viudo(a)</option>
-                                        <option value="SEPARADO">Separado(a)</option>
+                                    <label for="sexo">Sexo</label>
+                                    <select class="form-control" id="sexo" name="sexo" required>
+                                        <option value="">Seleccione...</option>
+                                        <option value="MASCULINO">Masculino (Niño)</option>
+                                        <option value="FEMENINO">Femenino (Niña)</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label for="telefono_whatsapp">Teléfono (WhatsApp)</label>
-                                    <input type="tel" class="form-control" id="telefono_whatsapp" name="telefono_whatsapp">
+                                    <label for="tipo_nacimiento">Tipo de Nacimiento</label>
+                                    <select class="form-control" id="tipo_nacimiento" name="tipo_nacimiento">
+                                        <option value="DESCONOCIDO">No especificado</option>
+                                        <option value="PARTO NORMAL">Parto Vaginal (Normal)</option>
+                                        <option value="CESAREA">Cesárea</option>
+                                        <option value="INSTRUMENTADO">Instrumentado (Fórceps)</option>
+                                    </select>
                                 </div>
                             </div>
                         </div>
-                        <!-- Fila 3: Dirección y Profesión -->
                         <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="nombre_padre_madre">Nombre del Padre/Madre/Responsable</label>
+                                    <input type="text" class="form-control" id="nombre_padre_madre" name="nombre_padre_madre" placeholder="Nombre completo del acudiente">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="nombre_acompanante">¿Quién acompaña al menor hoy?</label>
+                                    <input type="text" class="form-control" id="nombre_acompanante" name="nombre_acompanante" placeholder="Ej: Madre, Abuela, Tía...">
+                                </div>
+                            </div>
+                        </div>
+                         <div class="row">
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="direccion">Dirección de Residencia</label>
@@ -134,139 +144,70 @@ if (isset($_GET['id_cita'])) {
                             </div>
                              <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="profesion">Profesión u Ocupación</label>
-                                    <input type="text" class="form-control" id="profesion" name="profesion">
+                                    <label for="telefono_whatsapp">Teléfono de Contacto (WhatsApp)</label>
+                                    <input type="tel" class="form-control" id="telefono_whatsapp" name="telefono_whatsapp">
                                 </div>
                             </div>
                         </div>
-                         <!-- Fila 4: Sección de Gestación (se muestra solo si Sexo es Femenino) -->
-                        <div class="row" id="seccion-gestacion" style="display: none;">
-                            <div class="col-md-6"> <!-- Corregido: col-md-6 para ocupar mitad -->
-                                <div class="form-group">
-                                    <label for="embarazada">¿Paciente en gestación?</label>
-                                    <select class="form-control" id="embarazada" name="embarazada">
-                                        <option value="0">No</option>
-                                        <option value="1">Sí</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="col-md-6"> <!-- Corregido: col-md-6 para ocupar mitad -->
-                                <div class="form-group">
-                                    <label for="semanas_gestacion">Semanas de Gestación</label>
-                                    <input type="number" class="form-control" id="semanas_gestacion" name="semanas_gestacion" min="1" max="45" disabled>
-                                </div>
-                            </div>
-                        </div> <!-- Fin Fila 4 -->
-                    </div> <!-- /.card-body -->
-                </div> <!-- /.card card-primary -->
+                    </div> </div> <?php include 'includes/form_anamnesis.php'; ?>
 
-                <!-- =============================================== -->
-                <!--          TARJETA: ANANMESIS -->
-                <!-- =============================================== -->               
-                <?php 
-                // Cargamos el componente del formulario de anamnesis
-                require_once 'includes/form_anamnesis.php'; 
-                ?>
+                <?php include 'includes/form_signos_vitales_pediatria.php'; ?>
 
-                <!-- =============================================== -->
-                <!--          TARJETA: SIGNOS VITALES Y ANTROPROMETRIA -->
-                <!-- =============================================== -->               
-                <?php 
-                // Cargamos el componente del formulario de signos vitales
-                require_once 'includes/form_signos_vitales.php'; 
-                ?>    
+                <?php include 'includes/form_examen_fisico_pediatria.php'; ?>
 
-                <!-- =============================================== -->
-                <!--          TARJETA: EXAMEN MÉDICO                 -->
-                <!-- =============================================== -->
-                <div class="card card-warning">
-                     <div class="card-header">
-                        <h3 class="card-title">Examen Médico</h3>
-                    </div>
-                     <div class="card-body">
-                        <div class="form-group">
-                            <label for="examen_fisico">Examen físico</label>
-                            <textarea class="form-control" rows="3" id="examen_fisico" name="examen_fisico"></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label for="hallazgos_examen_fisico">Hallazgos del examen físico</label>
-                            <textarea class="form-control" rows="3" id="hallazgos_examen_fisico" name="hallazgos_examen_fisico"></textarea>
-                        </div>
-                    </div><!-- /.card-body -->
-                </div><!-- /.card card-warning -->
-
-                <!-- =============================================== -->
-                <!--        TARJETA: HALLAZGOS Y PLAN A SEGUIR       -->
-                <!-- =============================================== -->
                 <div class="card card-success">
                     <div class="card-header">
-                        <h3 class="card-title">Hallazgos y Plan a Seguir</h3>
+                        <h3 class="card-title">Diagnóstico y Plan</h3>
                     </div>
                     <div class="card-body">
                         <div class="form-group">
-                            <label for="diagnostico_principal">Diagnóstico Principal / Hallazgos de la Consulta</label>
-                            <textarea class="form-control" rows="3" id="diagnostico_principal" name="diagnostico_principal"></textarea>
+                            <label for="diagnostico_principal">Diagnóstico Principal</label>
+                            <textarea class="form-control" rows="2" id="diagnostico_principal" name="diagnostico_principal"></textarea>
                         </div>
                         <div class="form-group">
-                            <label for="solicitud_examenes">Solicitud de Exámenes</label>
-                            <textarea class="form-control" rows="3" id="solicitud_examenes" name="solicitud_examenes"></textarea>
-                        </div>
-                        <div class="form-group">
-                            <label for="tratamiento">Tratamiento a Seguir</label>
+                            <label for="tratamiento">Conducta y Tratamiento</label>
                             <textarea class="form-control" rows="3" id="tratamiento" name="tratamiento"></textarea>
                         </div>
-                    </div><!-- /.card-body -->
-                </div><!-- /.card card-success -->
+                        <div class="form-group">
+                            <label for="solicitud_examenes">Solicitud de Exámenes / Vacunas</label>
+                            <textarea class="form-control" rows="2" id="solicitud_examenes" name="solicitud_examenes"></textarea>
+                        </div>
+                    </div>
+                </div>
 
-                <!-- =============================================== -->
-                <!--           TARJETA: RECETA MÉDICA                -->
-                <!-- =============================================== -->
                 <div class="card card-danger">
                     <div class="card-header">
                         <h3 class="card-title">Receta Médica</h3>
                     </div>
                     <div class="card-body" id="receta-medica-container">
-                        <!-- La primera fila de medicamento siempre está presente -->
                         <div class="row medicamento-row">
-                             <div class="col-md-4">
-                                <div class="form-group">
-                                    <label>Nombre del Medicamento</label>
-                                    <input type="text" class="form-control" name="medicamento_nombre[]">
-                                </div>
+                             <div class="col-md-5">
+                                <div class="form-group mb-0"><label>Medicamento</label><input type="text" class="form-control" name="medicamento_nombre[]" placeholder="Nombre y presentación"></div>
                             </div>
                              <div class="col-md-4">
-                                <div class="form-group">
-                                    <label>Horario / Dosis</label>
-                                    <input type="text" class="form-control" name="medicamento_dosis[]">
-                                </div>
+                                <div class="form-group mb-0"><label>Dosis / Indicación</label><input type="text" class="form-control" name="medicamento_dosis[]" placeholder="Ej: 5ml cada 8 horas..."></div>
                             </div>
                              <div class="col-md-3">
-                                <div class="form-group">
-                                    <label>Cantidad</label>
-                                    <input type="text" class="form-control" name="medicamento_cantidad[]">
-                                </div>
+                                <div class="form-group mb-0"><label>Cantidad</label><input type="text" class="form-control" name="medicamento_cantidad[]" placeholder="Ej: 1 Frasco"></div>
                             </div>
-                            <!-- El botón de eliminar se añadirá con JS si se agregan más filas -->
                         </div>
                     </div>
                     <div class="card-footer">
-                        <button type="button" class="btn btn-success" id="btn-agregar-medicamento">Agregar Otro Medicamento</button>
+                        <button type="button" class="btn btn-success" id="btn-agregar-medicamento"><i class="fas fa-plus"></i> Agregar Medicamento</button>
                     </div>
-                </div><!-- /.card card-danger -->
+                </div>
                 
-                <!-- =============================================== -->
-                <!--              BOTÓN DE GUARDAR                   -->
-                <!-- =============================================== -->
-                <div class="pb-5"> <!-- Padding-bottom para dar espacio al final -->
-                    <button type="submit" class="btn btn-primary btn-lg btn-block">Guardar Consulta</button>
+                <div class="pb-5">
+                    <button type="submit" class="btn btn-info btn-lg btn-block">
+                        <i class="fas fa-save mr-2"></i> Guardar Consulta Pediátrica
+                    </button>
                 </div>
 
-            </form> <!-- Fin del formulario principal -->
-        </div><!-- /.container-fluid -->
-    </section><!-- /.content -->
-</div><!-- /.content-wrapper -->
+            </form> 
+        </div>
+    </section>
+</div>
 
 <?php require_once 'includes/footer.php'; ?>
 
-<!-- Se incluye el script específico para esta página -->
-<script src="../assets/js/historia_clinica.js"></script>
+<script src="../assets/js/historia_pediatrica.js"></script>

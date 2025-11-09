@@ -4,7 +4,7 @@
 // --- URL BASE DEL PROYECTO ---
 // ¡IMPORTANTE! Asegúrate de que esta URL sea correcta para tu servidor local.
 // Fíjate en el puerto si usas uno diferente al 80 (ej. :8080).
-define('BASE_URL', 'http://localhost:8080/clinical_system/');
+define('BASE_URL', 'http://localhost:8080/clinical_system_pediatria/');
 
 
 // --- DATOS DEL CENTRO MÉDICO ---

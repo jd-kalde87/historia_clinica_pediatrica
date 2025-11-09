@@ -1,18 +1,16 @@
-
 <?php
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
 
 session_start();
 require_once '../core/db_connection.php';
-// Ya no necesitamos 'funciones.php' ni 'config.php' aquí
-// require_once '../core/funciones.php';
-// require_once '../core/config.php';
+// require_once '../core/funciones.php'; // No se usan aquí
+// require_once '../core/config.php'; // No se usan aquí
 
-// Indicamos que la respuesta será en formato JSON
 header('Content-Type: application/json');
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_SESSION['rol']) || $_SESSION['rol'] !== 'Secretaria') {
+// --- CORRECCIÓN: Permisos solo para Secretaria ---
+if (!isset($_SESSION['rol']) || $_SESSION['rol'] !== 'Secretaria') {
     echo json_encode(['success' => false, 'message' => 'Acceso no autorizado.']);
     exit();
 }
@@ -36,7 +34,7 @@ try {
             throw new Exception("Error al cancelar la cita.");
         }
         $stmt_cancelar->close();
-        $conexion->commit(); // Confirmamos la transacción
+        $conexion->commit();
         echo json_encode(['success' => true, 'message' => 'Cita cancelada exitosamente.']);
 
     } elseif ($action === 'guardar') {
@@ -45,14 +43,23 @@ try {
         $paciente_documento = '';
         
         if ($tipo_registro === 'nuevo') {
-            // Lógica para crear paciente nuevo
+            // ================================================================
+            // --- CORRECCIÓN PEDIATRÍA: Se alinea con el formulario simplificado ---
+            // ================================================================
             $paciente_documento = $_POST['nuevo_numero_documento'];
             $nombre = mb_convert_case($_POST['nuevo_nombre'], MB_CASE_TITLE, 'UTF-8');
             $apellido = mb_convert_case($_POST['nuevo_apellido'], MB_CASE_TITLE, 'UTF-8');
             $telefono = $_POST['nuevo_telefono_whatsapp'];
+            $tipo_doc = $_POST['nuevo_tipo_documento'];
+            $fecha_nac = $_POST['nuevo_fecha_nacimiento'];
+            $sexo = $_POST['nuevo_sexo'];
+            $padre_madre = mb_convert_case($_POST['nuevo_nombre_padre_madre'], MB_CASE_TITLE, 'UTF-8');
+            
+            // ELIMINADO: 'tipo_nacimiento' ya no viene de este formulario.
+            // $tipo_nacimiento = $_POST['nuevo_tipo_nacimiento']; 
 
-            if (empty($paciente_documento) || empty($nombre) || empty($apellido)) {
-                throw new Exception("Los datos del nuevo paciente (documento, nombre, apellido) son obligatorios.");
+            if (empty($paciente_documento) || empty($nombre) || empty($apellido) || empty($fecha_nac) || empty($sexo)) {
+                throw new Exception("Documento, Nombre, Apellido, Fecha de Nacimiento y Sexo son obligatorios.");
             }
 
             // 1. Verificar que el paciente no exista
@@ -64,17 +71,30 @@ try {
             }
             $stmt_check->close();
 
-            // 2. Insertar el nuevo paciente
-            $sql_paciente = "INSERT INTO pacientes (numero_documento, nombre, apellido, telefono_whatsapp) VALUES (?, ?, ?, ?)";
+            // 2. Insertar el nuevo paciente (SQL Pediátrico CORREGIDO)
+            // Se eliminó 'tipo_nacimiento' de la consulta. Se usará el valor por defecto de la DB ('DESCONOCIDO')
+            $sql_paciente = "INSERT INTO pacientes (
+                                numero_documento, tipo_documento, nombre, apellido, 
+                                fecha_nacimiento, sexo, telefono_whatsapp, 
+                                nombre_padre_madre
+                             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"; // <-- 8 campos
             $stmt_paciente = $conexion->prepare($sql_paciente);
-            $stmt_paciente->bind_param("ssss", $paciente_documento, $nombre, $apellido, $telefono);
+            // "ssssssss" = 8 strings
+            $stmt_paciente->bind_param("ssssssss", 
+                $paciente_documento, $tipo_doc, $nombre, $apellido, 
+                $fecha_nac, $sexo, $telefono,
+                $padre_madre
+            );
+            
             if (!$stmt_paciente->execute()) {
-                throw new Exception("Error al registrar el nuevo paciente.");
+                throw new Exception("Error al registrar el nuevo paciente: " . $stmt_paciente->error);
             }
             $stmt_paciente->close();
+            // ================================================================
+            // --- FIN DE LA CORRECCIÓN ---
+            // ================================================================
 
         } else {
-            // Si el paciente es existente, solo tomamos su documento
             $paciente_documento = $_POST['paciente_documento'];
         }
 
@@ -93,7 +113,6 @@ try {
         }
         $stmt_check_cita->close();
 
-        // Guardar o actualizar
         $notas_secretaria = $_POST['notas_secretaria'];
         $id_secretaria = $_SESSION['id_usuario'];
 
@@ -112,8 +131,6 @@ try {
         if ($stmt_cita->execute()) {
             $stmt_cita->close();
             $conexion->commit(); // Confirmamos la transacción
-            
-            // Enviamos una respuesta de éxito simple
             echo json_encode(['success' => true, 'message' => '¡Cita guardada con éxito!']);
 
         } else {

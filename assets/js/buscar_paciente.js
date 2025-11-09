@@ -9,10 +9,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         resultadoContainer.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin fa-3x"></i><p>Buscando...</p></div>';
 
-        // --- INICIO DE LA CORRECCIÓN ---
-        // Ajustamos la URL para que incluya la 'action' que el controlador ahora espera
+        // Ajustamos la URL para que incluya la 'action' que el controlador espera
         const url = `${BASE_URL}controllers/paciente_controller.php?action=get_one&documento=${documento}`;
-        // --- FIN DE LA CORRECCIÓN ---
 
         fetch(url)
             .then(response => {
@@ -30,11 +28,11 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 console.error('Error en fetch:', error);
-                resultadoContainer.innerHTML = `<div class="alert alert-danger">Ocurrió un error en la búsqueda. Revisa la consola (F12) para más detalles.</div>`;
+                resultadoContainer.innerHTML = `<div class="alert alert-danger">Ocurrió un error en la búsqueda.</div>`;
             });
     }
 
-    // Al cargar la página, revisamos si viene un documento en la URL (desde el listado de pacientes)
+    // Al cargar la página, revisamos si viene un documento en la URL
     const urlParams = new URLSearchParams(window.location.search);
     const docURL = urlParams.get('documento');
     if (docURL) {
@@ -59,7 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ${consultas.map(c => `
                         <li class="list-group-item d-flex justify-content-between align-items-center">
                             <div>
-                                <strong>${new Date(c.fecha_consulta).toLocaleDateString('es-CO')}</strong> - ${c.motivo_consulta}
+                                <strong>${new Date(c.fecha_consulta).toLocaleDateString('es-CO')}</strong> - ${c.motivo_consulta || 'Consulta General'}
                             </div>
                             <a href="ver_historia.php?id=${c.id_historia}" class="btn btn-sm btn-info">Ver Detalle</a>
                         </li>
@@ -78,10 +76,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     <p class="card-text">
                         <strong>Documento:</strong> ${paciente.tipo_documento} ${paciente.numero_documento}<br>
                         <strong>Fecha de Nacimiento:</strong> ${paciente.fecha_nacimiento}<br>
-                        <strong>Teléfono:</strong> ${paciente.telefono_whatsapp || 'No registrado'}
+                        <strong>Teléfono Responsable:</strong> ${paciente.telefono_whatsapp || 'No registrado'}
                     </p>
                     <a href="nueva_historia.php?documento=${paciente.numero_documento}" class="btn btn-primary btn-lg">
-                        <i class="fas fa-plus-circle"></i> Iniciar Nueva Consulta
+                        <i class="fas fa-baby mr-2"></i> Iniciar Consulta Pediátrica
                     </a>
                 </div>
             </div>
@@ -106,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="card-body text-center">
                     <p>No se encontró ningún paciente con el documento ingresado.</p>
                     <a href="nueva_historia.php?documento=${documento}" class="btn btn-success btn-lg">
-                         <i class="fas fa-user-plus"></i> Registrar Nuevo Paciente y Crear Primera Consulta
+                         <i class="fas fa-child mr-2"></i> Registrar Paciente y E iniciar Consulta
                     </a>
                 </div>
             </div>

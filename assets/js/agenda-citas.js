@@ -31,6 +31,15 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         `);
 
+        // CAMBIO: Inicializar Select2
+        // Asegura que el dropdown de pacientes dentro del modal tenga búsqueda
+        if (modalBody.find('#paciente_documento').length > 0) {
+            modalBody.find('#paciente_documento').select2({
+                theme: 'bootstrap4',
+                dropdownParent: $('#modal-cita') // Importante para que funcione dentro de un modal
+            });
+        }
+        
         asignarEventosFormulario();
 
         if (datosCita) { // Editando cita existente
@@ -38,7 +47,8 @@ document.addEventListener('DOMContentLoaded', function() {
             $('#btn-guardar-cita').text('Guardar Cambios');
             $('#btn-cancelar-cita').show();
             modalBody.find('#id_cita').val(datosCita.id_cita);
-            modalBody.find('#paciente_documento').val(datosCita.paciente_documento);
+            // Disparar 'change' para que Select2 muestre el valor
+            modalBody.find('#paciente_documento').val(datosCita.paciente_documento).trigger('change'); 
             modalBody.find('#id_medico').val(datosCita.id_medico_asignado);
             modalBody.find('#fecha_cita').val(datosCita.fecha_cita);
             modalBody.find('#hora_cita').val(datosCita.hora_cita);
@@ -49,7 +59,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // --- FUNCIÓN PARA ASIGNAR EVENTOS A LOS BOTONES DEL FORMULARIO (CORREGIDA) ---
+    // --- FUNCIÓN PARA ASIGNAR EVENTOS A LOS BOTONES DEL FORMULARIO ---
     function asignarEventosFormulario() {
         var form = modalBody.find('#form-cita');
 
@@ -77,11 +87,10 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => { console.error('Error:', error); toastr.error('Error de conexión.'); })
             .finally(() => {
-                button.prop('disabled', false).text('Guardar'); // Devuelve el texto original
+                button.prop('disabled', false).text('Guardar'); 
             });
         });
 
-        // --- INICIO DE LA CORRECCIÓN ---
         $('#btn-cancelar-cita').on('click', function() {
             if (confirm('¿Estás seguro de que deseas cancelar esta cita?')) {
                 var button = $(this);
@@ -96,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 .then(data => {
                     if (data.success) {
                         modalCita.modal('hide');
-                        calendar.refetchEvents(); // Recarga los eventos para que la cita desaparezca
+                        calendar.refetchEvents();
                         toastr.success(data.message);
                     } else {
                         toastr.error(data.message || 'Ocurrió un error.');
@@ -108,23 +117,28 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
             }
         });
-        // --- FIN DE LA CORRECCIÓN ---
 
+        // CAMBIO PEDIATRÍA: Asegurarse de que TODOS los campos nuevos sean requeridos
         modalBody.on('click', '#btn-mostrar-form-nuevo', function(e) {
             e.preventDefault();
             modalBody.find('#seccion-paciente-existente').hide();
             modalBody.find('#seccion-paciente-nuevo').show();
             modalBody.find('#tipo_registro').val('nuevo');
-            modalBody.find('#seccion-paciente-nuevo input').prop('required', true);
+            // Hace requeridos los campos de paciente nuevo
+            modalBody.find('#seccion-paciente-nuevo input, #seccion-paciente-nuevo select').prop('required', true);
+            // Quita el requerido del selector de paciente existente
             modalBody.find('#seccion-paciente-existente select').prop('required', false);
         });
 
+        // CAMBIO PEDIATRÍA: Asegurarse de quitar el 'required' de los campos nuevos
         modalBody.on('click', '#btn-mostrar-form-existente', function(e) {
             e.preventDefault();
             modalBody.find('#seccion-paciente-nuevo').hide();
             modalBody.find('#seccion-paciente-existente').show();
             modalBody.find('#tipo_registro').val('existente');
-            modalBody.find('#seccion-paciente-nuevo input').prop('required', false);
+            // Quita el requerido de los campos de paciente nuevo
+            modalBody.find('#seccion-paciente-nuevo input, #seccion-paciente-nuevo select').prop('required', false);
+            // Vuelve a poner requerido el selector de paciente existente
             modalBody.find('#seccion-paciente-existente select').prop('required', true);
         });
     }
@@ -163,7 +177,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 $('#btn-abrir-formulario').on('click', function() {
                     mostrarFormulario(info.dateStr);
                 });
-            });
+            }, 'json'); // <-- Forzar JSON
         },
         
         eventClick: function(info) {
@@ -174,17 +188,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 } else {
                     toastr.error('No se pudieron cargar los detalles de la cita.');
                 }
-            });
+            }, 'json'); // <-- Forzar JSON
         }
     });
     
     calendar.render();
 
+    // Lógica para preseleccionar paciente desde la URL
     const pacientePreseleccionado = urlParams.get('preseleccionar_paciente');
     if (pacientePreseleccionado) {
         const hoyStr = new Date().toISOString().slice(0, 10);
         mostrarFormulario(hoyStr);
-        modalBody.find('#paciente_documento').val(pacientePreseleccionado);
+        // Disparar 'change' para que Select2 se actualice
+        modalBody.find('#paciente_documento').val(pacientePreseleccionado).trigger('change');
         modalCita.modal('show');
     }
 });

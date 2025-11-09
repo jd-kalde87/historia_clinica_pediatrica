@@ -9,18 +9,18 @@
  */
 function obtenerDetallesConsulta($conexion, $id_historia) {
     // 1. Buscar la información principal de la consulta
-    // === INICIO DE LA CORRECCIÓN ===
-    // Se cambió 'JOIN medicos m' por 'JOIN usuarios u'
+    // --- CAMBIO: Se añadieron los campos pediátricos de la tabla pacientes (p.) 
+    // --- y más datos del médico (u.) para que estén disponibles en la vista.
     $sql_consulta = "SELECT 
                         hc.*, 
                         p.nombre, p.apellido, p.tipo_documento, p.numero_documento, 
                         p.fecha_nacimiento, p.sexo, p.telefono_whatsapp,
-                        u.nombre_medico, u.apellido_medico
+                        p.tipo_nacimiento, p.nombre_padre_madre,
+                        u.nombre_medico, u.apellido_medico, u.especialidad, u.registro_medico, u.cedula_medico
                      FROM historias_clinicas hc
                      JOIN pacientes p ON hc.paciente_documento = p.numero_documento
                      JOIN usuarios u ON hc.id_medico = u.id_medico
                      WHERE hc.id_historia = ?";
-    // === FIN DE LA CORRECCIÓN ===
     
     $stmt_consulta = $conexion->prepare($sql_consulta);
     $stmt_consulta->bind_param("i", $id_historia);
