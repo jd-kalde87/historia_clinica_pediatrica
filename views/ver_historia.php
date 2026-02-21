@@ -7,7 +7,7 @@
 require_once 'includes/header.php';
 require_once 'includes/sidebar.php'; 
 require_once '../core/db_connection.php';
-require_once '../core/funciones.php'; // <--- ESTE ARCHIVO AHORA CONTIENE LA NUEVA FUNCIÓN
+require_once '../core/funciones.php'; 
 require_once '../models/consulta_model.php'; 
 
 /**
@@ -35,7 +35,6 @@ function getBadgeClass($texto) {
  * @param float|null $tfg_valor
  * @return string
  */
-// --- CAMBIO: Renombramos esta función ya que es específica de pediatría ---
 function getClasificacionTFGTextoPeds($tfg_valor) {
     if ($tfg_valor === null || $tfg_valor == 0) { return 'N/A'; }
     if ($tfg_valor >= 90) return 'Estadio G1 (>= 90)';
@@ -50,7 +49,7 @@ function getClasificacionTFGTextoPeds($tfg_valor) {
 
 // --- VALIDACIÓN DE ID ---
 if (!isset($_GET['id']) || !filter_var($_GET['id'], FILTER_VALIDATE_INT)) {
-    echo '<div class="content-wrapper"><section class="content"><div class="container-fluid"><div class="alert alert-danger mt-3">ID no válido.</div></div></section></div>';
+    echo '<section class="content"><div class="container-fluid"><div class="alert alert-danger mt-3">ID no válido.</div></div></section>';
     require_once 'includes/footer.php'; exit();
 }
 $id_historia = (int)$_GET['id']; 
@@ -61,7 +60,7 @@ $datos = obtenerDetallesConsulta($conexion, $id_historia);
 $conexion->close();
 
 if (!$datos) {
-    echo '<div class="content-wrapper"><section class="content"><div class="container-fluid"><div class="alert alert-warning mt-3">Consulta no encontrada.</div></div></section></div>';
+    echo '<section class="content"><div class="container-fluid"><div class="alert alert-warning mt-3">Consulta no encontrada.</div></div></section>';
     require_once 'includes/footer.php'; exit();
 }
 
@@ -71,9 +70,17 @@ $archivos = $datos['archivos'];
 
 $es_control = (isset($consulta['motivo_consulta']) && $consulta['motivo_consulta'] === 'NOTA DE CONTROL / EVOLUCION');
 
+// --- NUEVO: Lógica del Enlace de Edición ---
+// Esto decide si el botón de editar lleva al formulario de control o al de historia completa
+$link_editar = $es_control 
+    ? 'nuevo_control.php?id_historia_editar=' . $id_historia 
+    : 'nueva_historia.php?id_historia_editar=' . $id_historia;
+
+
 // --- PREPARACIÓN DE DATOS PARA VISUALIZAR ---
 $nombre_paciente = mb_convert_case(($consulta['nombre']??'') . ' ' . ($consulta['apellido']??''), MB_CASE_TITLE, 'UTF-8');
 $nombre_medico = mb_convert_case(($consulta['nombre_medico']??'') . ' ' . ($consulta['apellido_medico']??''), MB_CASE_TITLE, 'UTF-8');
+
 // Cálculo de edad preciso para pediatría
 $edad_str = 'N/A';
 if (!empty($consulta['fecha_nacimiento'])) {
@@ -93,26 +100,46 @@ if (!empty($consulta['telefono_whatsapp'])) {
 $examen_fisico_data = !empty($consulta['examen_fisico_json']) ? json_decode($consulta['examen_fisico_json'], true) : null;
 ?>
 
-<div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2 align-items-center">
-                <div class="col-sm-6">
+                <div class="col-sm-5">
                     <h1 class="m-0 text-dark">
                         <?php echo $es_control ? '<i class="fas fa-clipboard-check text-warning mr-2"></i> Control' : '<i class="fas fa-baby text-info mr-2"></i> Consulta Pediátrica'; ?>
                         <small>(<?php echo htmlspecialchars($consulta['codigo_historia']); ?>)</small>
                     </h1>
                 </div>
-                <div class="col-sm-6">
-                    <div class="float-sm-right">
-                        <a href="nuevo_control.php?documento=<?php echo htmlspecialchars($consulta['numero_documento']); ?>" class="btn btn-warning" title="Nuevo Control"><i class="fas fa-plus"></i> Control</a>
-                        <a href="../reports/generar_historia_pdf.php?id=<?php echo $id_historia; ?>" target="_blank" class="btn btn-primary" title="Imprimir"><i class="fas fa-print"></i> PDF</a>
-                        <?php if (!empty($medicamentos)): ?>
-                            <a href="../reports/generar_receta_pdf.php?id=<?php echo $id_historia; ?>" target="_blank" class="btn btn-success"><i class="fas fa-prescription-bottle-alt"></i> Receta</a>
-                        <?php endif; ?>
+                
+                <div class="col-sm-7">
+                    <div class="d-flex justify-content-end flex-wrap">
+                        
+                        <a href="buscar_paciente.php?documento=<?php echo htmlspecialchars($consulta['numero_documento']); ?>" class="btn btn-secondary mr-2 mb-2 shadow-sm" title="Volver al historial">
+                            <i class="fas fa-arrow-left"></i> Volver
+                        </a>
+
+                        <div class="btn-group mr-2 mb-2 shadow-sm">
+                            <a href="<?php echo $link_editar; ?>" class="btn btn-outline-info" title="Editar Historia">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button type="button" class="btn btn-outline-danger" id="btn-eliminar-historia" data-id="<?php echo $id_historia; ?>" title="Eliminar Historia">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+
+                        <a href="nuevo_control.php?documento=<?php echo htmlspecialchars($consulta['numero_documento']); ?><?php echo !$es_control ? '&id_historia_principal=' . $id_historia : ''; ?>" class="btn btn-warning mr-2 mb-2 shadow-sm" title="Nuevo Control">
+                            <i class="fas fa-plus"></i> Control
+                        </a>
+                        
+                        <div class="btn-group mb-2 shadow-sm">
+                            <a href="../reports/generar_historia_pdf.php?id=<?php echo $id_historia; ?>" target="_blank" class="btn btn-primary" title="Imprimir"><i class="fas fa-print"></i> PDF</a>
+                            <?php if (!empty($medicamentos)): ?>
+                                <a href="../reports/generar_receta_pdf.php?id=<?php echo $id_historia; ?>" target="_blank" class="btn btn-success"><i class="fas fa-prescription-bottle-alt"></i> Receta</a>
+                            <?php endif; ?>
+                        </div>
+
                     </div>
                 </div>
-            </div>
+                </div>
         </div>
     </div>
 
@@ -302,10 +329,54 @@ $examen_fisico_data = !empty($consulta['examen_fisico_json']) ? json_decode($con
 
 <script src="../assets/adminlte/plugins/sweetalert2/sweetalert2.all.min.js"></script>
 <script>
-document.querySelector('.custom-file-input')?.addEventListener('change', function(e){
-    var fileName = document.getElementById("archivo").files[0].name;
-    var nextSibling = e.target.nextElementSibling;
-    nextSibling.innerText = fileName;
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // Script para mostrar el nombre del archivo seleccionado
+    const inputFile = document.querySelector('.custom-file-input');
+    if(inputFile){
+        inputFile.addEventListener('change', function(e){
+            var fileName = document.getElementById("archivo").files[0].name;
+            var nextSibling = e.target.nextElementSibling;
+            nextSibling.innerText = fileName;
+        });
+    }
+
+    // --- NUEVO: SCRIPT PARA ELIMINAR HISTORIA PEDIÁTRICA ---
+    $('#btn-eliminar-historia').on('click', function() {
+        const idHistoria = $(this).data('id');
+        Swal.fire({
+            title: '¿Estás seguro?',
+            text: "Se eliminará toda la información de esta consulta pediátrica (incluyendo recetas y archivos). ¡No se puede deshacer!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Petición AJAX al controlador
+                $.post('../controllers/historia_controller.php', { 
+                    accion: 'eliminar_historia', 
+                    id_historia: idHistoria 
+                }, function(response) {
+                    if(response.success) {
+                        Swal.fire('Eliminado', 'La consulta ha sido eliminada correctamente.', 'success')
+                        .then(() => { 
+                            // Redirigir al historial del paciente
+                            window.location.href = 'buscar_paciente.php?documento=<?php echo htmlspecialchars($consulta['numero_documento']); ?>'; 
+                        });
+                    } else {
+                        Swal.fire('Error', response.message || 'No se pudo eliminar la consulta.', 'error');
+                    }
+                }, 'json')
+                .fail(function() {
+                    Swal.fire('Error', 'Error de conexión con el servidor.', 'error');
+                });
+            }
+        });
+    });
+
+    // (Aquí iría el script de WhatsApp si lo tienes)
 });
-// (Aquí iría el script de WhatsApp si lo tienes)
 </script>

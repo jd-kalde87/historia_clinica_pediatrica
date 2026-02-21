@@ -47,12 +47,12 @@ document.addEventListener('DOMContentLoaded', function() {
             $('#btn-guardar-cita').text('Guardar Cambios');
             $('#btn-cancelar-cita').show();
             modalBody.find('#id_cita').val(datosCita.id_cita);
-            // Disparar 'change' para que Select2 muestre el valor
-            modalBody.find('#paciente_documento').val(datosCita.paciente_documento).trigger('change'); 
+            modalBody.find('#paciente_documento').val(datosCita.paciente_documento).trigger('change');
             modalBody.find('#id_medico').val(datosCita.id_medico_asignado);
             modalBody.find('#fecha_cita').val(datosCita.fecha_cita);
             modalBody.find('#hora_cita').val(datosCita.hora_cita);
             modalBody.find('#notas_secretaria').val(datosCita.notas_secretaria);
+            modalBody.find('#tipo_consulta').val(datosCita.tipo_consulta || 'Nueva');
         } else { // Creando cita nueva
             modalTitle.text('Agendar Nueva Cita');
             modalBody.find('#fecha_cita').val(fecha);

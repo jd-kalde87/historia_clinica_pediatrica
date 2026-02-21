@@ -11,7 +11,6 @@ require_once 'includes/header.php';
 require_once 'includes/sidebar.php'; 
 ?>
 
-<div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2">
@@ -26,12 +25,18 @@ require_once 'includes/sidebar.php';
         <div class="container-fluid">
             <div class="card">
                 <div class="card-header">
-                    <h3 class="card-title">Listado de Pacientes Registrados</h3>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h3 class="card-title">Listado de Pacientes Registrados</h3>
+                        <button class="btn btn-primary" id="btn-nuevo-paciente">
+                            <i class="fas fa-plus-circle"></i> Nuevo Paciente
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body">
                     <table id="tabla-gestionar-pacientes" class="table table-bordered table-striped">
                         <thead>
                             <tr>
+                                <th>Tipo</th>
                                 <th>Documento</th>
                                 <th>Nombre Completo</th>
                                 <th>Teléfono</th>
@@ -64,8 +69,8 @@ require_once 'includes/sidebar.php';
                         <option value="TI">Tarjeta de Identidad (TI)</option>
                         <option value="CN">Certificado Nacido Vivo (CN)</option>
                         <option value="CC">Cédula de Ciudadanía (CC)</option>
-                        <option value="CE">Cédula de Extranjería (CE)</option>
                         <option value="PA">Pasaporte (PA)</option>
+                        <option value="CE">Cédula de Extranjería (CE)</option>
                     </select>
                 </div>
             </div>
@@ -103,8 +108,8 @@ require_once 'includes/sidebar.php';
                 <div class="form-group">
                     <label for="sexo">Sexo</label>
                     <select class="form-control" id="sexo" name="sexo" required>
-                        <option value="MASCULINO">Masculino (Niño)</option>
-                        <option value="FEMENINO">Femenino (Niña)</option>
+                        <option value="MASCULINO">Masculino</option>
+                        <option value="FEMENINO">Femenino</option>
                     </select>
                 </div>
             </div>

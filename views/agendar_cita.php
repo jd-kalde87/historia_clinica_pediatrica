@@ -25,7 +25,6 @@ if ($resultado_medicos) {
 $conexion->close();
 ?>
 
-<div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2"><div class="col-sm-6"><h1 class="m-0">Agenda de Citas Pediátricas</h1></div></div>
@@ -40,7 +39,6 @@ $conexion->close();
             </div>
         </div>
     </section>
-</div>
 
 <div class="modal fade" id="modal-cita" tabindex="-1" role="dialog" aria-labelledby="modalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
@@ -112,9 +110,17 @@ $conexion->close();
                 <?php endforeach; ?>
             </select>
         </div>
+        <div class="form-group">
+            <label for="tipo_consulta">Tipo de consulta</label>
+            <select class="form-control" id="tipo_consulta" name="tipo_consulta" required>
+                <option value="Nueva">Consulta nueva</option>
+                <option value="Control">Consulta de control</option>
+            </select>
+            <small class="form-text text-muted">Nueva: primera vez o motivo nuevo. Control: seguimiento / evolución.</small>
+        </div>
         <div class="row">
             <div class="col-md-6"><div class="form-group"><label for="fecha_cita">Fecha</label><input type="date" class="form-control" id="fecha_cita" name="fecha_cita" required></div></div>
-            <div class="col-md-6"><div class="form-group"><label for="hora_cita">Hora</label><input type="time" class="form-control" id="hora_cita" name="hora_cita" required></div></div>
+            <div class="col-md-6"><div class="form-group"><label for="hora_cita">Hora</label><input type="time" class="form-control" id="hora_cita" name="hora_cita" min="06:00" max="22:00" required title="Horario de atención: 6:00 AM - 10:00 PM"></div></div>
         </div>
         <div class="form-group">
             <label for="notas_secretaria">Notas (Motivo de la cita, etc.)</label>

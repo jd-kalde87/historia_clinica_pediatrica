@@ -19,7 +19,6 @@ $id_historia = (int)$_GET['id'];
  */
 $conexion = conectarDB();
 
-// --- CAMBIO: Se añade hc.talla_cm ---
 $sql_info = "SELECT p.nombre, p.apellido, p.numero_documento, p.sexo, p.fecha_nacimiento, 
                     m.nombre_medico, m.apellido_medico, m.especialidad, m.registro_medico, m.cedula_medico, 
                     rm.fecha_emision, hc.motivo_consulta, hc.peso_kg, hc.talla_cm
@@ -40,7 +39,6 @@ if (!$info) {
 
 $es_control = (isset($info['motivo_consulta']) && $info['motivo_consulta'] === 'NOTA DE CONTROL / EVOLUCION');
 
-// Obtenemos la lista de medicamentos recetados para esta historia.
 $sql_meds = "SELECT mr.nombre_medicamento, mr.horario_dosis, mr.cantidad 
              FROM medicamentos_recetados mr
              JOIN recetas_medicas rm ON mr.id_receta = rm.id_receta
@@ -52,7 +50,11 @@ $medicamentos_result = $stmt_meds->get_result();
 $stmt_meds->close();
 $conexion->close();
 
-// --- NUEVA FUNCIÓN PARA EDAD DETALLADA ---
+$medicamentos = [];
+while ($med = $medicamentos_result->fetch_assoc()) {
+    $medicamentos[] = $med;
+}
+
 function calcularEdadDetalladaPDF($fechaNacimiento) {
     if (empty($fechaNacimiento)) return 'N/A';
     $nac = new DateTime($fechaNacimiento);
@@ -72,112 +74,153 @@ class PDF extends FPDF {
     function setMedicoInfo($info) { $this->medicoInfo = $info; }
     function setTipoConsulta($es_control) { $this->esControl = $es_control; }
 
-    // Cabecera del documento
     function Header() {
         $this->SetTextColor(COLOR_DARK[0], COLOR_DARK[1], COLOR_DARK[2]);
-        $this->SetFont('Arial', 'B', 14);
-        $this->Cell(0, 7, utf8_decode(NOMBRE_CENTRO_MEDICO), 0, 1, 'C');
-        $this->Ln(5);
+        // --- AJUSTE PROFESIONAL: Fuente más pequeña ---
+        $this->SetFont('Arial', 'B', 12); // Antes 14
+        $this->Cell(0, 6, utf8_decode(NOMBRE_CENTRO_MEDICO), 0, 1, 'C'); // Antes 7
+        
+        // --- AJUSTE PROFESIONAL: Menos espacio entre título y subtítulo ---
+        $this->Ln(2); // Antes 5
+        
         $this->SetFillColor(COLOR_PRIMARY[0], COLOR_PRIMARY[1], COLOR_PRIMARY[2]);
         $this->SetTextColor(255, 255, 255);
-        $this->SetFont('Arial', 'B', 12);
+        // --- AJUSTE PROFESIONAL: Fuente más pequeña ---
+        $this->SetFont('Arial', 'B', 11); // Antes 12
         $titulo = $this->esControl ? 'RECETA DE CONTROL PEDIATRICO' : 'RECETARIO PEDIATRICO';
-        $this->Cell(0, 8, utf8_decode($titulo), 0, 1, 'C', true);
-        $this->Ln(5);
+        $this->Cell(0, 7, utf8_decode($titulo), 0, 1, 'C', true); // Antes 8
+        
+        // --- AJUSTE PROFESIONAL: Menos espacio entre subtítulo y datos del paciente ---
+        $this->Ln(3); // Antes 5
     }
 
-    // Pie de página del documento
     function Footer() {
-        $this->SetY(-15);
-        $this->SetFont('Arial', 'I', 8);
-        $this->Cell(0, 6, utf8_decode(DIRECCION_CENTRO_MEDICO . ' | ' . CONTACTO_CENTRO_MEDICO), 'T', 1, 'C');
+        $this->SetY(-12); // --- AJUSTE PROFESIONAL: Subir un poco el footer
+        $this->SetFont('Arial', 'I', 7); // Antes 8
+        $this->Cell(0, 5, utf8_decode(DIRECCION_CENTRO_MEDICO . ' | ' . CONTACTO_CENTRO_MEDICO), 'T', 1, 'C'); // Antes 6
     }
 }
 
 /**
  * 4. CREACIÓN Y CONFIGURACIÓN DEL DOCUMENTO PDF
  */
-// --- CAMBIO: Formato Vertical (Portrait) y tamaño Carta (Letter) ---
-$pdf = new PDF('P', 'mm', 'Letter');
-// -----------------------------------------------------------------
+// --- Usamos el tamaño personalizado Horizontal [Ancho, Alto] en mm ---
+$pdf = new PDF('L', 'mm', [215, 140]);
 
 $pdf->setMedicoInfo($info);
 $pdf->setTipoConsulta($es_control);
 $pdf->AddPage();
 $pdf->SetMargins(10, 10, 10);
-$pdf->SetAutoPageBreak(true, 20);
-$pdf->SetFont('Arial', '', 10);
+$pdf->SetAutoPageBreak(true, 15); // --- AJUSTE PROFESIONAL: Margen inferior más pequeño
 $pdf->SetTextColor(COLOR_DARK[0], COLOR_DARK[1], COLOR_DARK[2]);
 
-// --- DATOS DEL PACIENTE (Ajustados para Vertical) ---
-// Ancho total disponible = 215.9mm - 20mm (márgenes) = 195.9mm
+// --- DATOS DEL PACIENTE ---
 $ancho_total = $pdf->GetPageWidth() - 20;
 
-$pdf->SetFont('Arial', 'B', 10);
-$pdf->Cell(25, 6, 'Paciente:', 0, 0);
-$pdf->SetFont('Arial', '', 10);
-$pdf->Cell($ancho_total - 60, 6, utf8_decode(mb_convert_case($info['nombre'].' '.$info['apellido'], MB_CASE_TITLE, 'UTF-8')), 0, 0);
-$pdf->SetFont('Arial', 'B', 10);
-$pdf->Cell(15, 6, 'Fecha:', 0, 0);
-$pdf->SetFont('Arial', '', 10);
-$pdf->Cell(0, 6, date("d/m/Y", strtotime($info['fecha_emision'])), 0, 1);
+// --- AJUSTE PROFESIONAL: Fuente más pequeña y altura de celda reducida ---
+$pdf->SetFont('Arial', 'B', 9); // Antes 10
+$pdf->Cell(22, 5, 'Paciente:', 0, 0); // Antes 25 y 6
+$pdf->SetFont('Arial', '', 9); // Antes 10
+$pdf->Cell($ancho_total - 57, 5, utf8_decode(mb_convert_case($info['nombre'].' '.$info['apellido'], MB_CASE_TITLE, 'UTF-8')), 0, 0); // Antes -60 y 6
+$pdf->SetFont('Arial', 'B', 9); // Antes 10
+$pdf->Cell(13, 5, 'Fecha:', 0, 0); // Antes 15 y 6
+$pdf->SetFont('Arial', '', 9); // Antes 10
+$pdf->Cell(0, 5, date("d/m/Y", strtotime($info['fecha_emision'])), 0, 1); // Antes 6
 
-$pdf->SetFont('Arial', 'B', 10);
-$pdf->Cell(25, 6, 'Documento:', 0, 0);
-$pdf->SetFont('Arial', '', 10);
-$pdf->Cell($ancho_total - 60, 6, $info['numero_documento'], 0, 0);
-$pdf->SetFont('Arial', 'B', 10);
-$pdf->Cell(15, 6, 'Edad:', 0, 0);
-$pdf->SetFont('Arial', '', 10);
-$pdf->Cell(0, 6, calcularEdadDetalladaPDF($info['fecha_nacimiento']), 0, 1);
+$pdf->SetFont('Arial', 'B', 9);
+$pdf->Cell(22, 5, 'Documento:', 0, 0);
+$pdf->SetFont('Arial', '', 9);
+$pdf->Cell($ancho_total - 57, 5, $info['numero_documento'], 0, 0);
+$pdf->SetFont('Arial', 'B', 9);
+$pdf->Cell(13, 5, 'Edad:', 0, 0);
+$pdf->SetFont('Arial', '', 9);
+$pdf->Cell(0, 5, calcularEdadDetalladaPDF($info['fecha_nacimiento']), 0, 1);
 
-// --- CAMBIO: Fila para Peso y Talla ---
-$pdf->SetFont('Arial', 'B', 10);
-$pdf->Cell(25, 6, 'Peso:', 0, 0);
-$pdf->SetFont('Arial', '', 10);
-$pdf->Cell($ancho_total - 60, 6, (!empty($info['peso_kg']) ? $info['peso_kg'] . ' kg' : 'N/A'), 0, 0);
-$pdf->SetFont('Arial', 'B', 10);
-$pdf->Cell(15, 6, 'Talla:', 0, 0); // <-- NUEVO
-$pdf->SetFont('Arial', '', 10);
-$pdf->Cell(0, 6, (!empty($info['talla_cm']) ? $info['talla_cm'] . ' cm' : 'N/A'), 0, 1); // <-- NUEVO
-$pdf->Ln(5); 
+$pdf->SetFont('Arial', 'B', 9);
+$pdf->Cell(22, 5, 'Peso:', 0, 0);
+$pdf->SetFont('Arial', '', 9);
+$pdf->Cell($ancho_total - 57, 5, (!empty($info['peso_kg']) ? $info['peso_kg'] . ' kg' : 'N/A'), 0, 0);
+$pdf->SetFont('Arial', 'B', 9);
+$pdf->Cell(13, 5, 'Talla:', 0, 0); 
+$pdf->SetFont('Arial', '', 9);
+$pdf->Cell(0, 5, (!empty($info['talla_cm']) ? $info['talla_cm'] . ' cm' : 'N/A'), 0, 1); 
+
+// --- AJUSTE PROFESIONAL: Menos espacio entre datos y tabla ---
+$pdf->Ln(3); // Antes 5
 
 /**
- * 6. TABLA DE MEDICAMENTOS (Ajustada para Vertical)
+ * 6. TABLA DE MEDICAMENTOS (CON LÓGICA DE FILA FLEXIBLE)
  */
+ 
 $pdf->SetFillColor(230,230,230); 
-$pdf->SetFont('Arial', 'B', 10);
-$ancho_med = $ancho_total * 0.35; // 35%
-$ancho_dosis = $ancho_total * 0.50; // 50%
-$ancho_cant = $ancho_total * 0.15; // 15%
+// --- AJUSTE PROFESIONAL: Fuente más pequeña y altura de celda reducida ---
+$pdf->SetFont('Arial', 'B', 9); // Antes 10
+$ancho_med = $ancho_total * 0.35;
+$ancho_dosis = $ancho_total * 0.50;
+$ancho_cant = $ancho_total * 0.15;
+$widths = [$ancho_med, $ancho_dosis, $ancho_cant];
 
-$pdf->Cell($ancho_med, 7, 'Medicamento', 1, 0, 'C', true); 
-$pdf->Cell($ancho_dosis, 7, utf8_decode('Dosis / Indicación'), 1, 0, 'C', true);
-$pdf->Cell($ancho_cant, 7, 'Cantidad', 1, 1, 'C', true); 
+$pdf->Cell($ancho_med, 6, 'Medicamento', 1, 0, 'C', true); // Antes 7
+$pdf->Cell($ancho_dosis, 6, utf8_decode('Dosis / Indicación'), 1, 0, 'C', true); // Antes 7
+$pdf->Cell($ancho_cant, 6, 'Cantidad', 1, 1, 'C', true); // Antes 7
 
-$pdf->SetFont('Arial', '', 9); 
-if ($medicamentos_result->num_rows > 0) {
-    while($med = $medicamentos_result->fetch_assoc()) {
-        $pdf->Cell($ancho_med, 6, utf8_decode($med['nombre_medicamento']), 1, 0);
-        $pdf->Cell($ancho_dosis, 6, utf8_decode($med['horario_dosis']), 1, 0);
-        $pdf->Cell($ancho_cant, 6, utf8_decode($med['cantidad']), 1, 1);
+// --- Lógica de MultiCell para filas ---
+// --- AJUSTE PROFESIONAL: Fuente más pequeña y altura de línea reducida ---
+$pdf->SetFont('Arial', '', 8); // Antes 9
+$lineHeight = 5; // Antes 6
+$table_x = 10;
+$current_y = $pdf->GetY();
+$final_y = $current_y;
+
+if (count($medicamentos) > 0) {
+    
+    foreach($medicamentos as $med) {
+        
+        $txt1 = utf8_decode($med['nombre_medicamento']);
+        $txt2 = utf8_decode($med['horario_dosis']);
+        $txt3 = utf8_decode($med['cantidad']);
+
+        $pdf->SetXY($table_x, $current_y);
+        $pdf->MultiCell($widths[0], $lineHeight, $txt1, 0, 'J');
+        $y_final_celda1 = $pdf->GetY();
+        
+        $pdf->SetXY($table_x + $widths[0], $current_y);
+        $pdf->MultiCell($widths[1], $lineHeight, $txt2, 0, 'J');
+        $y_final_celda2 = $pdf->GetY();
+        
+        $pdf->SetXY($table_x + $widths[0] + $widths[1], $current_y);
+        $pdf->MultiCell($widths[2], $lineHeight, $txt3, 0, 'C');
+        $y_final_celda3 = $pdf->GetY();
+        
+        $y_siguiente_fila = max($y_final_celda1, $y_final_celda2, $y_final_celda3);
+        $rowHeight = $y_siguiente_fila - $current_y;
+
+        $pdf->Rect($table_x, $current_y, $widths[0], $rowHeight);
+        $pdf->Rect($table_x + $widths[0], $current_y, $widths[1], $rowHeight);
+        $pdf->Rect($table_x + $widths[0] + $widths[1], $current_y, $widths[2], $rowHeight);
+        
+        $pdf->SetY($y_siguiente_fila);
+        $current_y = $y_siguiente_fila;
     }
+    
+    $final_y = $current_y;
+
 } else {
     $pdf->Cell($ancho_total, 6, 'No se recetaron medicamentos.', 1, 1, 'C');
+    $final_y = $pdf->GetY();
 }
-$pdf->Ln(5);
 
-// --- FIRMA ---
-// (Ajustado con tu espacio preferido de 15mm)
-$pdf->Ln(15);
-$pdf->SetFont('Arial', '', 10);
-$pdf->Cell(0, 10, '_________________________', 0, 1, 'C');
-$pdf->SetFont('Arial', 'B', 9);
-$pdf->Cell(0, 5, utf8_decode('Dr. ' . $info['nombre_medico'] . ' ' . $info['apellido_medico']), 0, 1, 'C');
-$pdf->SetFont('Arial', '', 8);
-$pdf->Cell(0, 4, utf8_decode($info['especialidad'] ?? ''), 0, 1, 'C');
-$pdf->Cell(0, 4, utf8_decode('RM: ' . ($info['registro_medico'] ?? 'N/A')), 0, 1, 'C');
+// --- AJUSTE PROFESIONAL: Menos espacio entre tabla y firma ---
+$pdf->SetY($final_y + 7); // Antes 15
 
+// --- AJUSTE PROFESIONAL: Firma más compacta ---
+$pdf->SetFont('Arial', '', 9); // Antes 10
+$pdf->Cell(0, 8, '_________________________', 0, 1, 'C'); // Antes 10
+$pdf->SetFont('Arial', 'B', 8); // Antes 9
+$pdf->Cell(0, 4, utf8_decode('Dr. ' . $info['nombre_medico'] . ' ' . $info['apellido_medico']), 0, 1, 'C'); // Antes 5
+$pdf->SetFont('Arial', '', 7); // Antes 8
+$pdf->Cell(0, 4, utf8_decode($info['especialidad'] ?? ''), 0, 1, 'C'); // Se mantiene
+$pdf->Cell(0, 4, utf8_decode('RM: ' . ($info['registro_medico'] ?? 'N/A')), 0, 1, 'C'); // Se mantiene
 
 /**
  * 7. GENERACIÓN DEL ARCHIVO PDF

@@ -114,18 +114,27 @@ try {
         $stmt_check_cita->close();
 
         $notas_secretaria = $_POST['notas_secretaria'];
+        $tipo_consulta = isset($_POST['tipo_consulta']) && $_POST['tipo_consulta'] === 'Control' ? 'Control' : 'Nueva';
         $id_secretaria = $_SESSION['id_usuario'];
 
+        // Validar horario: primera cita 6:00 AM, última 10:00 PM (22:00)
+        $hora_min = strtotime('06:00:00');
+        $hora_max = strtotime('22:00:00');
+        $hora_cita_ts = strtotime($hora_cita);
+        if ($hora_cita_ts === false || $hora_cita_ts < $hora_min || $hora_cita_ts > $hora_max) {
+            throw new Exception("La hora debe estar entre las 6:00 AM y las 10:00 PM.");
+        }
+
         if (empty($id_cita_actual)) {
-            // INSERTAR
-            $sql_cita = "INSERT INTO citas (paciente_documento, id_medico_asignado, id_secretaria_agendo, fecha_cita, hora_cita, notas_secretaria) VALUES (?, ?, ?, ?, ?, ?)";
+            // INSERTAR (incluye tipo_consulta)
+            $sql_cita = "INSERT INTO citas (paciente_documento, id_medico_asignado, id_secretaria_agendo, fecha_cita, hora_cita, notas_secretaria, tipo_consulta) VALUES (?, ?, ?, ?, ?, ?, ?)";
             $stmt_cita = $conexion->prepare($sql_cita);
-            $stmt_cita->bind_param("siisss", $paciente_documento, $id_medico, $id_secretaria, $fecha_cita, $hora_cita, $notas_secretaria);
+            $stmt_cita->bind_param("siissss", $paciente_documento, $id_medico, $id_secretaria, $fecha_cita, $hora_cita, $notas_secretaria, $tipo_consulta);
         } else {
-            // ACTUALIZAR
-            $sql_cita = "UPDATE citas SET paciente_documento=?, id_medico_asignado=?, fecha_cita=?, hora_cita=?, notas_secretaria=? WHERE id_cita=?";
+            // ACTUALIZAR (incluye tipo_consulta)
+            $sql_cita = "UPDATE citas SET paciente_documento=?, id_medico_asignado=?, fecha_cita=?, hora_cita=?, notas_secretaria=?, tipo_consulta=? WHERE id_cita=?";
             $stmt_cita = $conexion->prepare($sql_cita);
-            $stmt_cita->bind_param("sisssi", $paciente_documento, $id_medico, $fecha_cita, $hora_cita, $notas_secretaria, $id_cita_actual);
+            $stmt_cita->bind_param("sissssi", $paciente_documento, $id_medico, $fecha_cita, $hora_cita, $notas_secretaria, $tipo_consulta, $id_cita_actual);
         }
 
         if ($stmt_cita->execute()) {

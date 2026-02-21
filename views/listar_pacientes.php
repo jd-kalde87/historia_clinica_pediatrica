@@ -4,7 +4,6 @@ require_once 'includes/sidebar.php';
 // Ya no necesitamos la conexión a la BD ni la consulta PHP aquí
 ?>
 
-<div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2">
@@ -29,6 +28,7 @@ require_once 'includes/sidebar.php';
                                 <th>Apellidos</th>
                                 <th>Sexo</th>
                                 <th>Fecha de Nacimiento</th>
+                                <th>Acciones</th> </tr>
                             </tr>
                         </thead>
                         <tbody>

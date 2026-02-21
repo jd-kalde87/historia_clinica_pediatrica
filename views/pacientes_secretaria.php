@@ -15,11 +15,15 @@ if ($resultado) {
 $conexion->close();
 ?>
 
-<div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
-            <div class="row mb-2">
+            <div class="row mb-2 align-items-center">
                 <div class="col-sm-6"><h1 class="m-0">Listado de Pacientes</h1></div>
+                <div class="col-sm-6">
+                    <a href="registrar_paciente_secretaria.php" class="btn btn-primary btn-sm float-right">
+                        <i class="fas fa-user-plus"></i> Registrar nuevo paciente
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -43,7 +47,7 @@ $conexion->close();
                                         <a href="agendar_cita.php?preseleccionar_paciente=<?php echo htmlspecialchars($paciente['numero_documento']); ?>">
                                             <?php echo htmlspecialchars($paciente['numero_documento']); ?>
                                         </a>
-                                    
+                                    </td>
                                     <td><?php echo htmlspecialchars(mb_convert_case($paciente['nombre'], MB_CASE_TITLE, 'UTF-8')); ?></td>
                                     <td><?php echo htmlspecialchars(mb_convert_case($paciente['apellido'], MB_CASE_TITLE, 'UTF-8')); ?></td>
                                     <td><?php echo htmlspecialchars($paciente['telefono_whatsapp'] ?? 'N/A'); ?></td>

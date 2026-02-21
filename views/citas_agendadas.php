@@ -13,9 +13,9 @@ $fecha_formateada_titulo = date("d/m/Y", strtotime($fecha_seleccionada));
 $conexion = conectarDB();
 $id_medico_logueado = $_SESSION['id_usuario']; 
 
-// 2. Consulta SQL (sin cambios)
+// 2. Consulta SQL (incluye tipo_consulta: Nueva | Control)
 $sql = "SELECT 
-            c.id_cita, c.hora_cita, p.nombre, p.apellido,
+            c.id_cita, c.hora_cita, c.tipo_consulta, p.nombre, p.apellido,
             p.numero_documento, c.notas_secretaria
         FROM citas c
         JOIN pacientes p ON c.paciente_documento = p.numero_documento
@@ -38,7 +38,6 @@ $stmt->close();
 $conexion->close();
 ?>
 
-<div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2 align-items-center">
@@ -68,25 +67,28 @@ $conexion->close();
                                 <th>Hora</th>
                                 <th>Paciente</th>
                                 <th>Documento</th>
+                                <th>Tipo</th>
                                 <th>Motivo / Notas</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php 
-                            // Ya no usamos un 'if (empty(...))' aquí.
-                            // Simplemente recorremos el array $citas_dia.
-                            // Si está vacío, el bucle no se ejecuta y el <tbody> queda vacío.
-                            // DataTables manejará esto automáticamente.
                             foreach ($citas_dia as $cita): 
+                                $es_control = (isset($cita['tipo_consulta']) && $cita['tipo_consulta'] === 'Control');
+                                $url_iniciar = $es_control
+                                    ? 'nuevo_control.php?documento=' . urlencode($cita['numero_documento']) . '&id_cita=' . $cita['id_cita']
+                                    : 'nueva_historia.php?documento=' . urlencode($cita['numero_documento']) . '&id_cita=' . $cita['id_cita'];
+                                $etiqueta_tipo = $es_control ? 'Control' : 'Nueva';
                             ?>
                                 <tr>
                                     <td><?php echo date("h:i A", strtotime($cita['hora_cita'])); ?></td>
                                     <td><?php echo htmlspecialchars($cita['nombre'] . ' ' . $cita['apellido']); ?></td>
                                     <td><?php echo htmlspecialchars($cita['numero_documento']); ?></td>
+                                    <td><span class="badge <?php echo $es_control ? 'badge-warning' : 'badge-info'; ?>"><?php echo $etiqueta_tipo; ?></span></td>
                                     <td><?php echo htmlspecialchars($cita['notas_secretaria']); ?></td>
                                     <td>
-                                        <a href="nueva_historia.php?documento=<?php echo htmlspecialchars($cita['numero_documento']); ?>&id_cita=<?php echo $cita['id_cita']; ?>" class="btn btn-sm btn-primary">
+                                        <a href="<?php echo $url_iniciar; ?>" class="btn btn-sm btn-primary" title="<?php echo $es_control ? 'Abrir nota de control' : 'Abrir historia clínica nueva'; ?>">
                                             <i class="fas fa-play-circle"></i> Iniciar Consulta
                                         </a>
                                     </td>

@@ -5,7 +5,6 @@ require_once 'includes/sidebar_secretaria.php';
 require_once '../core/db_connection.php';
 ?>
 
-<div class="content-wrapper">
     <div class="content-header">
         <div class="container-fluid">
             <div class="row mb-2">

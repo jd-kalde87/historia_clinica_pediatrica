@@ -1,3 +1,48 @@
 .texto-mayusculas {
     text-transform: uppercase;
 }
+
+/* Botón contraer/expandir menú dentro del sidebar (debajo del logo) */
+.sidebar-toggle-area {
+    background: rgba(0, 0, 0, 0.1);
+}
+.sidebar-toggle-area .btn {
+    font-size: 0.8rem;
+    padding: 0.35rem 0.5rem;
+    border-color: rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.9);
+}
+.sidebar-toggle-area .btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #fff;
+}
+/* Cuando el sidebar está colapsado, el botón sigue visible y centrado */
+.sidebar-collapse .sidebar-toggle-area .sidebar-toggle-text {
+    display: none;
+}
+.sidebar-collapse .sidebar-toggle-area .btn {
+    justify-content: center;
+}
+.sidebar-collapse .sidebar-toggle-area .btn .sidebar-toggle-icon-expanded {
+    display: none !important;
+}
+.sidebar-collapse .sidebar-toggle-area .btn .sidebar-toggle-icon-collapsed {
+    display: inline-block !important;
+    margin: 0 !important;
+}
+.sidebar-collapse .sidebar-toggle-area .btn .sidebar-toggle-icon-collapsed.d-none {
+    display: inline-block !important;
+}
+
+/* Panel "Historia de referencia" en Nuevo Control: texto más grande para facilitar la lectura */
+.historia-referencia-body {
+    font-size: 1rem;
+    line-height: 1.45;
+}
+.historia-referencia-body strong {
+    font-size: 1rem;
+}
+.historia-referencia-body .row > div {
+    font-size: 1rem;
+}

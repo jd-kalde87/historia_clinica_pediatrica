@@ -15,7 +15,32 @@
 <script src="<?php echo BASE_URL; ?>assets/adminlte/plugins/fullcalendar/main.min.js"></script>
 <script src="<?php echo BASE_URL; ?>assets/adminlte/plugins/fullcalendar/locales/es.js"></script> 
 <script src="<?php echo BASE_URL; ?>assets/adminlte/dist/js/adminlte.min.js"></script>
-
+<script>
+(function() {
+    function updateSidebarToggleButton() {
+        var btn = document.querySelector('.main-sidebar [data-widget="pushmenu"]');
+        if (!btn) return;
+        var textEl = btn.querySelector('.sidebar-toggle-text');
+        var iconExp = btn.querySelector('.sidebar-toggle-icon-expanded');
+        var iconColl = btn.querySelector('.sidebar-toggle-icon-collapsed');
+        if (!textEl || !iconExp || !iconColl) return;
+        if (document.body.classList.contains('sidebar-collapse')) {
+            textEl.textContent = 'Expandir menú';
+            iconExp.classList.add('d-none');
+            iconColl.classList.remove('d-none');
+        } else {
+            textEl.textContent = 'Contraer menú';
+            iconExp.classList.remove('d-none');
+            iconColl.classList.add('d-none');
+        }
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        updateSidebarToggleButton();
+        document.body.addEventListener('collapsed.lte.pushmenu', updateSidebarToggleButton);
+        document.body.addEventListener('shown.lte.pushmenu', updateSidebarToggleButton);
+    });
+})();
+</script>
 
 </body>
 </html>

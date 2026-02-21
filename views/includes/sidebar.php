@@ -4,6 +4,14 @@
         <span class="brand-text font-weight-light">CLINIAX</span>
     </a>
 
+    <div class="sidebar-toggle-area py-2 px-3 border-bottom border-secondary">
+        <a class="btn btn-sm btn-outline-light btn-block d-flex align-items-center justify-content-center" data-widget="pushmenu" href="#" role="button" title="Contraer / expandir menú">
+            <i class="fas fa-chevron-left mr-2 sidebar-toggle-icon-expanded"></i>
+            <i class="fas fa-chevron-right sidebar-toggle-icon-collapsed d-none"></i>
+            <span class="sidebar-toggle-text">Contraer menú</span>
+        </a>
+    </div>
+
     <div class="sidebar">
         <div class="user-panel mt-3 pb-3 mb-3 d-flex">
             <div class="image">
@@ -61,6 +69,12 @@
                         </p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="nueva_remision.php" class="nav-link">
+                        <i class="nav-icon fas fa-file-contract"></i>
+                        <p>Remisión / Notario</p>
+                    </a>
+                </li>
                 <li class="nav-header">CONFIGURACIÓN</li>
                 <li class="nav-item">
                     <a href="../controllers/logout_controller.php" class="nav-link">
@@ -75,3 +89,5 @@
         </nav>
         </div>
     </aside>
+
+    <div class="content-wrapper">

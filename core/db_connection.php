@@ -11,7 +11,7 @@ define('DB_NAME', 'cliniax_pediatria_db');
  */
 function conectarDB() {
     // Crear la conexión
-    $conexion = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    $conexion = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME,3307);
 
     // Establecer el juego de caracteres a UTF-8 para evitar problemas con tildes y ñ
     $conexion->set_charset("utf8mb4");
